@@ -1,0 +1,323 @@
+﻿@model IncidentViewModel
+
+@{
+    ViewData["Title"] = "Gestión de Incidentes";
+
+    string GetPriorityClass(int id) => id switch { 1 => "critical", 2 => "high", 3 => "medium", _ => "low" };
+    string GetPriorityName(int id) => id switch { 1 => "Crítico", 2 => "Alto", 3 => "Medio", _ => "Bajo" };
+    (string Icon, string Name, string ColorClass) GetTypeInfo(int id) => id switch
+    {
+        1 => ("bi-fire", "Incendio", "text-danger"),
+        2 => ("bi-car-front", "Accidente de Tráfico", "text-warning"),
+        3 => ("bi-life-preserver", "Rescate", "text-info"),
+        4 => ("bi-radioactive", "Materiales Peligrosos", "text-orange"),
+        5 => ("bi-heart-pulse", "Asistencia Médica", "text-danger"),
+        _ => ("bi-exclamation-triangle", "Otro", "text-light")
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/incident.css" />
+}
+
+<div class="incident-view-container p-4">
+
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <div>
+            <h1 class="fw-bold mb-1 text-light">Gestión de <span class="text-orange">Incidentes</span></h1>
+            <p class="text-muted mb-0">Administra y monitorea todos los incidentes activos</p>
+        </div>
+        <button class="btn btn-primary-orange px-4 py-2 fw-bold" data-bs-toggle="modal" data-bs-target="#modalNuevoIncidente">
+            <i class="bi bi-plus-lg me-2"></i>Nuevo Incidente
+        </button>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <button class="btn btn-filter active" data-filter="all">
+            Todos <span class="badge bg-dark-transparent ms-2">@Model.Incidents.Count</span>
+        </button>
+        <button class="btn btn-filter" data-filter="1">
+            <i class="bi bi-fire me-2"></i>Activos <span class="badge bg-dark-transparent ms-2">@Model.Incidents.Count(x => x.StatusId == 1)</span>
+        </button>
+        <button class="btn btn-filter" data-filter="2">
+            <i class="bi bi-check-circle me-2"></i>Resueltos <span class="badge bg-dark-transparent ms-2">@Model.Incidents.Count(x => x.StatusId == 2)</span>
+        </button>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-9">
+            <div class="input-group">
+                <span class="input-group-text search-icon"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control search-input" placeholder="Buscar por título o ubicación...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="input-group">
+                <span class="input-group-text filter-icon"><i class="bi bi-funnel"></i></span>
+
+                <select class="form-select filter-select">
+                    <option value="all" selected>Todos los tipos</option>
+                    @foreach (var type in Model.IncidentTypes)
+                    {
+                        <option value="@type.Id">@type.Name</option>
+                    }
+                </select>
+
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Incidents.Count != 0)
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (Incident incident in Model.Incidents)
+            {
+                var priorityClass = GetPriorityClass(incident.PriorityId);
+                var priorityName = GetPriorityName(incident.PriorityId);
+                var typeInfo = GetTypeInfo(incident.TypeId);
+                string bgClass = typeInfo.ColorClass.Replace("text-", "bg-") + "-subtle";
+
+                <div class="incident-card p-3 position-relative mb-0 cursor-pointer"
+                     onclick="abrirModalEdicion(this)"
+                     data-id="@incident.Id"
+                     data-title="@incident.Title"
+                     data-type-id="@incident.TypeId"
+                     data-priority-id="@incident.PriorityId"
+                     data-status-id="@incident.StatusId"
+                     data-location="@incident.Location"
+                     data-description="@incident.Description"
+                     data-reported-by="@incident.ReportedBy"
+                     data-phone="@incident.ContactPhone"
+                     data-register-date="@incident.RegisterDate"
+                     data-status="@incident.StatusId"
+                     data-type="@incident.TypeId"
+                     data-search="@((incident.Title + " " + incident.Location).ToLower())">
+
+                    <div class="card-accent-strip priority-@priorityClass"></div>
+
+                    <div class="row align-items-center ps-3 gy-3">
+                        <div class="col-10">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="card-icon-box @bgClass mt-1">
+                                    <i class="bi @typeInfo.Icon @typeInfo.ColorClass"></i>
+                                </div>
+                                <div class="d-flex flex-column">
+                                    <h5 class="fw-bold text-light text-truncate mb-0" title="@incident.Title">
+                                        @incident.Title
+                                    </h5>
+                                    <p class="text-muted mb-0 small opacity-75">
+                                        @typeInfo.Name
+                                    </p>
+                                    <div class="mt-2">
+                                        <span class="meta-info d-inline-flex text-truncate" style="max-width: 100%;" title="@incident.Location">
+                                            <i class="bi bi-geo-alt text-orange"></i> @incident.Location
+                                        </span>
+                                    </div>
+                                    <div class="mt-2">
+                                        @if (incident.StatusId == 1)
+                                        {
+                                            <span class="badge badge-status-cyan shadow-sm">En Progreso</span>
+                                        }
+                                        else
+                                        {
+
+                                            <span class="badge badge-status-closed">Resuelto</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-2 d-flex justify-content-end align-items-center h-100">
+                            <span class="badge badge-priority-outline @priorityClass">@priorityName</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="empty-state-container d-flex flex-column align-items-center justify-content-center text-center">
+            <div class="icon-circle mb-3"><i class="bi bi-fire display-4"></i></div>
+            <h4 class="text-muted fw-normal mb-2">No se encontraron incidentes</h4>
+        </div>
+    }
+
+</div>
+
+<div class="modal fade" id="modalNuevoIncidente" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content custom-modal-dark">
+
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <div class="d-flex align-items-center">
+                    <div class="icon-box-sm bg-orange-subtle text-orange rounded me-3">
+                        <i class="bi bi-fire"></i>
+                    </div>
+                    <h4 class="modal-title fw-bold text-light">Nuevo Incidente</h4>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <form id="formCrearIncidente" method="post">
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Título del Incidente *</label>
+                            <input type="text" name="Title" class="form-control form-control-dark" placeholder="Ej: Incendio..." required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Tipo *</label>
+                            <select name="TypeId" class="form-select form-select-dark">
+                                @foreach (var type in Model.IncidentTypes)
+                                {
+                                    <option value="@type.Id">@type.Name</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Prioridad *</label>
+                            <select name="PriorityId" class="form-select form-select-dark">
+                                @foreach (var priority in Model.Priorities)
+                                {
+                                    <option value="@priority.Id">@priority.Name</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Ubicación *</label>
+                            <div class="input-group">
+                                <span class="input-group-text form-control-dark border-end-0 text-muted"><i class="bi bi-geo-alt"></i></span>
+                                <input type="text" name="Location" class="form-control form-control-dark border-start-0 ps-0" placeholder="Dirección..." required>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label text-light fw-bold">Descripción</label>
+                            <textarea name="Description" class="form-control form-control-dark" rows="3" placeholder="Detalles..."></textarea>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Reportado por</label>
+                            <input type="text" name="ReportedBy" class="form-control form-control-dark" placeholder="Nombre">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Teléfono de contacto</label>
+                            <input type="tel" name="ContactPhone" class="form-control form-control-dark" placeholder="+34...">
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button type="button" class="btn btn-outline-light px-4 py-2 rounded-3" data-bs-dismiss="modal">Cancelar</button>
+
+                <button type="submit" form="formCrearIncidente" class="btn btn-primary-orange px-4 py-2 rounded-3">
+                    <i class="bi bi-save me-2"></i>Crear Incidente
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditarIncidente" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content custom-modal-dark">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <div class="d-flex align-items-center">
+                    <div class="icon-box-sm bg-primary-subtle text-primary rounded me-3">
+                        <i class="bi bi-pencil-square"></i>
+                    </div>
+                    <h4 class="modal-title fw-bold text-light">Editar Incidente</h4>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <form id="formEditarIncidente" asp-action="UpdateIncident" method="post">
+
+                    <input type="hidden" id="editId" name="Id" />
+                    <input type="hidden" id="editRegisterDate" name="RegisterDate" />
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Título del Incidente</label>
+                            <input type="text" id="editTitle" name="Title" class="form-control form-control-dark" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Estado</label>
+                            <select id="editStatusId" name="StatusId" class="form-select form-select-dark">
+                                <option value="1">En Progreso</option>
+                                <option value="2">Resuelto</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Tipo</label>
+                            <select id="editTypeId" name="TypeId" class="form-select form-select-dark">
+                                @foreach (var type in Model.IncidentTypes)
+                                {
+                                    <option value="@type.Id">@type.Name</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Prioridad</label>
+                            <select id="editPriorityId" name="PriorityId" class="form-select form-select-dark">
+                                @foreach (var priority in Model.Priorities)
+                                {
+                                    <option value="@priority.Id">@priority.Name</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Ubicación</label>
+                            <div class="input-group">
+                                <span class="input-group-text form-control-dark border-end-0 text-muted"><i class="bi bi-geo-alt"></i></span>
+                                <input type="text" id="editLocation" name="Location" class="form-control form-control-dark border-start-0 ps-0" required>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label text-light fw-bold">Descripción</label>
+                            <textarea id="editDescription" name="Description" class="form-control form-control-dark" rows="3"></textarea>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Reportado por</label>
+                            <input type="text" id="editReportedBy" name="ReportedBy" class="form-control form-control-dark">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Teléfono de contacto</label>
+                            <input type="tel" id="editContactPhone" name="ContactPhone" class="form-control form-control-dark">
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-danger px-4 py-2 rounded-3" onclick="confirmarEliminar()">
+                    <i class="bi bi-trash me-2"></i>Eliminar
+                </button>
+
+                <div>
+                    <button type="button" class="btn btn-outline-light px-4 py-2 rounded-3" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" form="formEditarIncidente" class="btn btn-primary-cyan px-4 py-2 rounded-3 fw-bold">
+                        <i class="bi bi-pencil me-2"></i>Guardar Cambios
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/incident.js"></script>
+}

@@ -1,0 +1,140 @@
+﻿@model AnalysisViewModel
+
+@{
+    ViewData["Title"] = "Análisis y Estadísticas";
+
+    var totalIncidents = Model.Incidents?.Count ?? 0;
+    var resolvedIncidents = Model.Incidents?.Count(i => i.StatusId == 2) ?? 0;
+    var activeIncidents = Model.Incidents?.Count(i => i.StatusId == 1) ?? 0;
+    var criticalIncidents = Model.Incidents?.Count(i => i.PriorityId == 1) ?? 0;
+
+    int resolvedPct = totalIncidents > 0 ? (int)((double)resolvedIncidents / totalIncidents * 100) : 0;
+    int activePct = totalIncidents > 0 ? (int)((double)activeIncidents / totalIncidents * 100) : 0;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/analysis.css" />
+}
+
+<div class="p-4">
+
+    <div class="mb-4">
+        <h1 class="fw-bold mb-1"><span class="text-cyan">Análisis</span> y Estadísticas</h1>
+        <p class="text-muted mb-0">Métricas de rendimiento y tendencias</p>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card card-orange">
+                <div class="icon-glow glow-orange">
+                    <i class="bi bi-fire"></i>
+                </div>
+                <div>
+                    <div class="stat-card-title">Total Incidentes</div>
+                    <div class="stat-card-value">@totalIncidents</div>
+                    <div class="stat-card-subtext">registrados en total</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card card-green">
+                <div class="icon-glow glow-green">
+                    <i class="bi bi-check-lg"></i>
+                </div>
+                <div>
+                    <div class="stat-card-title">Resueltos</div>
+                    <div class="stat-card-value">@resolvedPct%</div>
+                    <div class="stat-card-subtext">@resolvedIncidents de @totalIncidents cerrados</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card card-blue">
+                <div class="icon-glow glow-blue">
+                    <i class="bi bi-activity"></i>
+                </div>
+                <div>
+                    <div class="stat-card-title">Incidentes Activos</div>
+                    <div class="stat-card-value">@activePct%</div>
+                    <div class="stat-card-subtext">@activeIncidents de @totalIncidents abiertos</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="stat-card card-red">
+                <div class="icon-glow glow-red">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <div>
+                    <div class="stat-card-title">Incidentes Críticos</div>
+                    <div class="stat-card-value">@criticalIncidents</div>
+                    <div class="stat-card-subtext">prioridad máxima</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <i class="bi bi-graph-up"></i> Tendencia Mensual
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartTendencia"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <i class="bi bi-bar-chart-line"></i> Por Tipo de Incidente
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartTipo"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <i class="bi bi-exclamation-triangle"></i> Por Prioridad
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartPrioridad"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="stat-card chart-card">
+                <div class="chart-header">
+                    <i class="bi bi-calendar-week"></i> Por Día de la Semana
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartDia"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    var chartData = {
+        incidents: @Html.Raw(Json.Serialize(Model.Incidents)),
+        types: @Html.Raw(Json.Serialize(Model.IncidentTypes))
+    };
+</script>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="~/js/analysis.js"></script>
+}

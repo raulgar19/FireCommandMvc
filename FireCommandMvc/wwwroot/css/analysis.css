@@ -1,0 +1,156 @@
+﻿body {
+    background-color: #0f1218;
+    font-family: system-ui, -apple-system, sans-serif;
+    color: #ffffff;
+}
+
+h1, h2, h3, h4, h5 {
+    color: white;
+    letter-spacing: -0.5px;
+    font-weight: 600;
+}
+
+.text-cyan {
+    color: #00d2ff !important;
+    text-shadow: 0 0 15px rgba(0, 210, 255, 0.4);
+}
+
+.text-muted {
+    color: #9ca3af !important;
+    font-weight: 400;
+    font-size: 0.9rem;
+}
+
+.stat-card {
+    background-color: #151921;
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s;
+}
+
+.card-orange {
+    box-shadow: 0 0 15px rgba(255, 165, 0, 0.4);
+    border: 1px solid rgba(255, 165, 0, 0.3);
+}
+
+.card-green {
+    box-shadow: 0 0 15px rgba(94, 255, 98, 0.4);
+    border: 1px solid rgba(94, 255, 98, 0.3);
+}
+
+.card-blue {
+    box-shadow: 0 0 15px rgba(98, 94, 255, 0.4);
+    border: 1px solid rgba(98, 94, 255, 0.3);
+}
+
+.card-red {
+    box-shadow: 0 0 15px rgba(255, 94, 98, 0.4);
+    border: 1px solid rgba(255, 94, 98, 0.3);
+}
+
+    .stat-card-title {
+        font-size: 0.85rem;
+        color: #9ca3af;
+        margin-bottom: 8px;
+    }
+
+    .stat-card-value {
+        font-size: 2.2rem;
+        font-weight: 700;
+        color: white;
+        margin-bottom: 5px;
+        line-height: 1;
+    }
+
+    .stat-card-subtext {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+
+    .icon-glow {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        background-color: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .glow-orange {
+        color: #ff7f50;
+        box-shadow: 0 0 20px rgba(255, 127, 80, 0.15) inset;
+        border-color: rgba(255, 127, 80, 0.3);
+    }
+
+    .glow-green {
+        color: #2ed573;
+        box-shadow: 0 0 20px rgba(46, 213, 115, 0.15) inset;
+        border-color: rgba(46, 213, 115, 0.3);
+    }
+
+    .glow-blue {
+        color: #00d2ff;
+        box-shadow: 0 0 20px rgba(0, 210, 255, 0.15) inset;
+        border-color: rgba(0, 210, 255, 0.3);
+    }
+
+    .glow-red {
+        color: #ff4757;
+        box-shadow: 0 0 20px rgba(255, 71, 87, 0.15) inset;
+        border-color: rgba(255, 71, 87, 0.3);
+    }
+
+    .chart-card {
+        background-color: #151921;
+        border: 1px solid rgba(255, 127, 80, 0.3);
+        border-radius: 16px;
+        padding: 24px;
+        height: 350px;
+    }
+
+    .chart-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+        font-weight: 600;
+        color: white;
+    }
+
+        .chart-header i {
+            font-size: 1.1rem;
+        }
+
+            .chart-header i.bi-graph-up {
+                color: #00d2ff;
+            }
+
+            .chart-header i.bi-bar-chart-line {
+                color: #ff7f50;
+            }
+
+            .chart-header i.bi-exclamation-triangle {
+                color: #eccc68;
+            }
+
+            .chart-header i.bi-clock-history {
+                color: #00d2ff;
+            }
+
+    .chart-container {
+        position: relative;
+        height: 250px;
+        width: 100%;
+    }

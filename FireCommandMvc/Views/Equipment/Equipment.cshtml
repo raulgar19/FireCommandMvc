@@ -1,0 +1,360 @@
+﻿@model EquipmentViewModel
+
+@{
+    ViewData["Title"] = "Control de Equipamiento";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/equipment.css" />
+    <style>
+        .equipment-card {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+            .equipment-card:hover {
+                transform: translateY(-5px);
+            }
+    </style>
+}
+
+<div class="equipment-view-container p-4">
+
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <div>
+            <h1 class="fw-bold mb-1 text-light">Control de <span class="text-cyan">Equipamiento</span></h1>
+            <p class="text-muted mb-0">Gestiona vehículos, herramientas y equipos</p>
+        </div>
+        <button class="btn btn-primary-cyan fw-bold" data-bs-toggle="modal" data-bs-target="#modalNuevoEquipamiento">
+            <i class="bi bi-plus-lg me-2"></i>Nuevo Equipamiento
+        </button>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <button class="btn btn-filter active" data-status="all">
+            Todos <span class="badge bg-dark-transparent ms-2">0</span>
+        </button>
+
+        @foreach (var status in Model.EquipmentStatuses)
+        {
+            string icon = status.Id switch
+            {
+                1 => "bi-check-circle",
+                2 => "bi-person-gear",
+                3 => "bi-wrench",
+                _ => "bi-ban"
+            };
+
+            <button class="btn btn-filter" data-status="@status.Id">
+                <i class="bi @icon me-2"></i>@status.Name <span class="badge bg-dark-transparent ms-2">0</span>
+            </button>
+        }
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-9">
+            <div class="input-group">
+                <span class="input-group-text search-icon"><i class="bi bi-search"></i></span>
+                <input type="text" id="searchInput" class="form-control search-input" placeholder="Buscar por nombre o número de serie...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="input-group">
+                <span class="input-group-text filter-icon"><i class="bi bi-funnel"></i></span>
+                <select class="form-select filter-select" id="typeSelect">
+                    <option value="all" selected>Todos los tipos</option>
+                    @foreach (var type in Model.EquipmentTypes)
+                    {
+                        <option value="@type.Id">@type.Name</option>
+                    }
+                </select>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Equipments.Count == 0)
+    {
+        <div class="empty-state-container d-flex flex-column align-items-center justify-content-center text-center">
+            <div class="icon-circle mb-3">
+                <i class="bi bi-truck display-4"></i>
+            </div>
+            <h4 class="text-muted fw-normal mb-2">No se encontró equipamiento</h4>
+            <p class="text-muted small opacity-75">Agrega nuevo equipamiento para comenzar</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4" id="cardsContainer">
+            @foreach (var item in Model.Equipments)
+            {
+                var statusObj = Model.EquipmentStatuses.FirstOrDefault(s => s.Id == item.StatusId);
+                var conditionObj = Model.EquipmentConditions.FirstOrDefault(c => c.Id == item.ConditionId);
+
+                (string BgColor, string TextColor, string Icon) style = item.StatusId switch
+                {
+                    1 => ("rgba(16, 185, 129, 0.2)", "#10b981", "bi-check-circle"),
+                    2 => ("rgba(255, 193, 7, 0.2)", "#ffc107", "bi-person-gear"),
+                    3 => ("rgba(0, 210, 255, 0.2)", "#00d2ff", "bi-wrench"),
+                    _ => ("rgba(239, 68, 68, 0.2)", "#ef4444", "bi-ban")
+                };
+
+                string iconClass = item.TypeId switch
+                {
+                    1 => "bi-truck",
+                    2 => "bi-wrench",
+                    3 => "bi-shield-check",
+                    4 => "bi-router",
+                    _ => "bi-box-seam"
+                };
+
+                <div class="col-12 col-md-6 col-lg-4 equipment-card"
+                     data-name="@item.Name.ToLower()"
+                     data-serial="@item.SerialNumber.ToLower()"
+                     data-status="@item.StatusId"
+                     data-type="@item.TypeId"
+                     onclick="window.abrirModalEditar({
+                    id: '@item.Id',
+                    name: '@item.Name',
+                    typeId: '@item.TypeId',
+                    serial: '@item.SerialNumber',
+                    stationId: '@item.StationId',
+                    statusId: '@item.StatusId',
+                    conditionId: '@item.ConditionId',
+                    lastM: '@item.LastMaintenance?.ToString("yyyy-MM-dd")',
+                    nextM: '@item.NextMaintenance?.ToString("yyyy-MM-dd")',
+                    notes: '@Html.Raw(item.Notes?.Replace("'", "\\'").Replace("\r\n", " "))'
+                 })">
+
+                    <div class="card h-100 bg-dark-subtle border-0 shadow-sm card-hover">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-start text-start">
+
+                                <div class="rounded-3 p-3 me-3 d-flex align-items-center justify-content-center"
+                                     style="background-color: rgba(0, 255, 255, 0.1); width: 60px; height: 60px; flex-shrink: 0;">
+                                    <i class="bi @iconClass fs-3 text-cyan"></i>
+                                </div>
+
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-start mb-1">
+                                        <h5 class="fw-bold text-light mb-0 me-2">@item.Name</h5>
+
+                                        <span class="badge rounded-3"
+                                              style="background-color: @style.BgColor !important;
+                                                     color: @style.TextColor !important;
+                                                     border: 1px solid @style.TextColor !important;
+                                                     white-space: nowrap;">
+                                            @statusObj?.Name
+                                        </span>
+                                    </div>
+
+                                    <p class="text-muted small mb-2">@item.SerialNumber</p>
+
+                                    <div class="mb-3">
+                                        <span class="text-muted small">Estado: </span>
+                                        <span class="fw-bold text-cyan">@conditionObj?.Name</span>
+                                    </div>
+
+                                    <div class="d-flex align-items-center text-muted small">
+                                        <i class="bi bi-calendar-event me-2"></i>
+                                        <span>Próx. mant: @item.NextMaintenance?.ToShortDateString()</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div id="noResultsMessage" class="d-none flex-column align-items-center justify-content-center text-center py-5 mt-4" style="background-color: rgba(21, 25, 33, 0.5); border-radius: 16px; border: 1px dashed rgba(255,255,255,0.1);">
+            <div class="icon-circle mb-3 text-muted">
+                <i class="bi bi-search display-4"></i>
+            </div>
+            <h4 class="text-muted fw-normal">No se encontraron resultados</h4>
+            <p class="text-muted small opacity-75">Intenta ajustar los filtros o el término de búsqueda</p>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="modalNuevoEquipamiento" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content custom-modal-equipment">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <div class="d-flex align-items-center">
+                    <div class="icon-box-sm text-cyan rounded me-3">
+                        <i class="bi bi-box-seam"></i>
+                    </div>
+                    <h4 class="modal-title fw-bold text-light">Nuevo Equipamiento</h4>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <form method="post" id="formCrearEquipamiento">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre *</label>
+                            <input type="text" name="Name" class="form-control form-control-dark" placeholder="Ej: Autobomba B-01" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tipo *</label>
+                            <select class="form-select form-control-dark" name="TypeId">
+                                @foreach (var item in Model.EquipmentTypes)
+                                {
+                                    <option value="@item.Id">@item.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Número de Serie</label>
+                            <input type="text" name="SerialNumber" class="form-control form-control-dark" placeholder="ABC-123456">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Estación Asignada</label>
+                            <select class="form-select form-control-dark" name="StationId">
+                                <option selected disabled value="">Seleccionar estación</option>
+                                @foreach (var item in Model.Stations)
+                                {
+                                    <option value="@item.Id">@item.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Estado</label>
+                            <select class="form-select form-control-dark" name="StatusId">
+                                @foreach (var item in Model.EquipmentStatuses)
+                                {
+                                    <option value="@item.Id">@item.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Condición</label>
+                            <select class="form-select form-control-dark" name="ConditionId">
+                                @foreach (var item in Model.EquipmentConditions)
+                                {
+                                    <option value="@item.Id">@item.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Último Mantenimiento</label>
+                            <input type="date" name="LastMaintenance" class="form-control form-control-dark">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Próximo Mantenimiento</label>
+                            <input type="date" name="NextMaintenance" class="form-control form-control-dark">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Notas</label>
+                            <textarea class="form-control form-control-dark" name="Notes" rows="3" placeholder="Observaciones adicionales..."></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button type="button" class="btn btn-outline-light px-4 py-2 rounded-3" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" form="formCrearEquipamiento" class="btn btn-primary-cyan px-4 py-2 rounded-3">
+                    <i class="bi bi-save me-2"></i>Crear Equipamiento
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditarEquipamiento" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content custom-modal-equipment">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <div class="d-flex align-items-center">
+                    <div class="icon-box-sm text-cyan rounded me-3">
+                        <i class="bi bi-pencil-square"></i>
+                    </div>
+                    <h4 class="modal-title fw-bold text-light">Editar Equipamiento</h4>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <form method="post" asp-action="UpdateEquipment" id="formEditarEquipamiento">
+                    <input type="hidden" name="Id" id="edit_Id">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre *</label>
+                            <input type="text" name="Name" id="edit_Name" class="form-control form-control-dark" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tipo *</label>
+                            <select class="form-select form-control-dark" name="TypeId" id="edit_TypeId">
+                                @foreach (var item in Model.EquipmentTypes)
+                                {
+                                    <option value="@item.Id">@item.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Número de Serie</label>
+                            <input type="text" name="SerialNumber" id="edit_SerialNumber" class="form-control form-control-dark">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Estación Asignada</label>
+                            <select class="form-select form-control-dark" name="StationId" id="edit_StationId">
+                                <option value="">Seleccionar estación</option>
+                                @foreach (var item in Model.Stations)
+                                {
+                                    <option value="@item.Id">@item.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Estado</label>
+                            <select class="form-select form-control-dark" name="StatusId" id="edit_StatusId">
+                                @foreach (var item in Model.EquipmentStatuses)
+                                {
+                                    <option value="@item.Id">@item.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Condición</label>
+                            <select class="form-select form-control-dark" name="ConditionId" id="edit_ConditionId">
+                                @foreach (var item in Model.EquipmentConditions)
+                                {
+                                    <option value="@item.Id">@item.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Último Mantenimiento</label>
+                            <input type="date" name="LastMaintenance" id="edit_LastMaintenance" class="form-control form-control-dark">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Próximo Mantenimiento</label>
+                            <input type="date" name="NextMaintenance" id="edit_NextMaintenance" class="form-control form-control-dark">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Notas</label>
+                            <textarea class="form-control form-control-dark" name="Notes" id="edit_Notes" rows="3"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-danger px-4 py-2 rounded-3" onclick="confirmarEliminar()">
+                    <i class="bi bi-trash me-2"></i>Eliminar
+                </button>
+
+                <div>
+                    <button type="button" class="btn btn-outline-light px-4 py-2 rounded-3" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" form="formEditarEquipamiento" class="btn btn-primary-cyan px-4 py-2 rounded-3">
+                        <i class="bi bi-pencil me-2"></i>Actualizar Equipamiento
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/equipment.js"></script>
+}

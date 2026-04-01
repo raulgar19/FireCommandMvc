@@ -1,0 +1,213 @@
+﻿@model RiskZoneViewModel
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Mapa de Riesgos";
+    var riskZonesJson = JsonSerializer.Serialize(Model.RiskZones);
+
+    int countAll = Model.RiskZones.Count;
+    int countCritical = Model.RiskZones.Count(x => x.RiskLevelId == 1);
+    int countHigh = Model.RiskZones.Count(x => x.RiskLevelId == 2);
+    int countMedium = Model.RiskZones.Count(x => x.RiskLevelId == 3);
+    int countLow = Model.RiskZones.Count(x => x.RiskLevelId == 4);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <link rel="stylesheet" href="~/css/riskzone.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-velocity@2.1.4/dist/leaflet-velocity.min.css" />
+}
+
+<div class="p-4">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Mapa de <span class="text-theme">Riesgos</span></h1>
+            <p class="text-muted mb-0">Zonas de riesgo de incendio y prevención</p>
+        </div>
+        <button class="btn btn-primary-orange" data-bs-toggle="modal" data-bs-target="#modalNuevaZona">
+            <i class="bi bi-plus-lg me-2"></i>Nueva Zona de Riesgo
+        </button>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <button class="btn btn-filter active" data-filter="all">
+            Todas (@countAll)
+        </button>
+
+        <button class="btn btn-filter" data-filter="critical">
+            <span class="status-dot" style="background-color: #ff4757;"></span>Crítico (@countCritical)
+        </button>
+
+        <button class="btn btn-filter" data-filter="high">
+            <span class="status-dot" style="background-color: #ffa502;"></span>Alto (@countHigh)
+        </button>
+
+        <button class="btn btn-filter" data-filter="medium">
+            <span class="status-dot" style="background-color: #2ed573;"></span>Medio (@countMedium)
+        </button>
+
+        <button class="btn btn-filter" data-filter="low">
+            <span class="status-dot" style="background-color: #1e90ff;"></span>Bajo (@countLow)
+        </button>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-9">
+            <div id="map" class="map-container theme-active">
+                <div class="map-controls">
+                    <button id="zoom-in" class="map-btn" type="button">+</button>
+                    <button id="zoom-out" class="map-btn" type="button">−</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3">
+            <h5 class="sidebar-title">
+                <i class="bi bi-exclamation-triangle text-theme"></i> Zonas Detectadas
+            </h5>
+
+            <div class="d-flex flex-column gap-3" style="max-height: 600px; overflow-y: auto;">
+                @if (Model.RiskZones != null && Model.RiskZones.Any())
+                {
+                    foreach (var zone in Model.RiskZones)
+                    {
+                        (string SolidColor, string BgColor, string Text, string FilterKey) riskInfo = zone.RiskLevelId switch
+                        {
+                            1 => ("#ff4757", "rgba(255, 71, 87, 0.15)", "Crítico", "critical"),
+                            2 => ("#ffa502", "rgba(255, 165, 2, 0.15)", "Alto", "high"),
+                            3 => ("#2ed573", "rgba(46, 213, 115, 0.15)", "Medio", "medium"),
+                            4 => ("#1e90ff", "rgba(30, 144, 255, 0.15)", "Bajo", "low"),
+                            _ => ("#bdc3c7", "rgba(189, 195, 199, 0.15)", "Desconocido", "all")
+                        };
+
+                        <div class="p-3 rounded-3 zone-card"
+                             data-lat="@zone.Latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                             data-lng="@zone.Longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                             data-filter-key="@riskInfo.FilterKey"
+                             style="background-color: #1c212c; border-left: 4px solid @riskInfo.SolidColor;">
+
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div style="cursor: pointer; flex-grow: 1;">
+                                    <h6 class="mb-1 fw-bold text-white">@zone.Name</h6>
+                                    <small class="text-muted d-block mb-2">
+                                        <i class="bi bi-geo-alt me-1"></i>@(zone.Address ?? "Sin dirección")
+                                    </small>
+
+                                    <span class="badge rounded-3"
+                                          style="background-color: @riskInfo.BgColor;
+                                             border: 1px solid @riskInfo.SolidColor;
+                                             color: @riskInfo.SolidColor;
+                                             font-weight: 600;
+                                             padding: 0.4em 1em;
+                                             letter-spacing: 0.5px;">
+                                        @riskInfo.Text
+                                    </span>
+                                </div>
+
+                                <form asp-controller="RiskZone" asp-action="Delete" asp-route-id="@zone.Id" method="post">
+                                    <button type="submit" class="btn btn-sm text-danger p-0 ms-2" title="Eliminar">
+                                        <i class="bi bi-trash fs-5"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="p-3 text-muted text-center">No hay zonas registradas.</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalNuevaZona" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content custom-modal-dark">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <div class="d-flex align-items-center">
+                    <div class="icon-box-sm rounded me-3">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </div>
+                    <h4 class="modal-title fw-bold text-light">Nueva Zona de Riesgo</h4>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form asp-controller="RiskZone" asp-action="Create" method="post">
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-light">Nombre *</label>
+                            <input type="text" name="Name" class="form-control form-control-dark" placeholder="Ej: Zona Industrial Norte" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light">Nivel de Riesgo *</label>
+                            <select class="form-select form-select-dark" name="RiskLevelId" required>
+                                @foreach (var priority in Model.Priorioties)
+                                {
+                                    <option value="@priority.Id">@priority.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light">Tipo *</label>
+                            <select class="form-select form-select-dark" name="RiskTypeId" required>
+                                @foreach (var type in Model.RiskTypes)
+                                {
+                                    <option value="@type.Id">@type.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light">Dirección</label>
+                            <input type="text" name="Address" class="form-control form-control-dark" placeholder="Calle Principal 123">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-light">Latitud</label>
+                            <input type="text" name="LatString" class="form-control form-control-dark" placeholder="40.600727" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-light">Longitud</label>
+                            <input type="text" name="LngString" class="form-control form-control-dark" placeholder="-3.707974" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-light">Radio (m)</label>
+                            <input type="number" name="Radius" class="form-control form-control-dark" placeholder="500" required>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label text-light">Descripción</label>
+                            <textarea class="form-control form-control-dark" name="Description" rows="3"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-light">Recomendaciones</label>
+                            <textarea class="form-control form-control-dark" name="Recommendations" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                    <button type="button" class="btn btn-outline-light px-4 py-2 rounded-3" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary-orange px-4 py-2 rounded-3">
+                        <i class="bi bi-save me-2"></i>Crear Zona
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet-velocity@2.1.4/dist/leaflet-velocity.min.js"></script>
+    <script>
+        var riskZonesData = @Html.Raw(riskZonesJson);
+        var openWeatherApiKey = '@ViewBag.WeatherApiKey';
+        var stationsData = @Html.Raw(ViewBag.StationsJson ?? "[]");
+    </script>
+    <script src="~/js/riskzone.js"></script>
+}

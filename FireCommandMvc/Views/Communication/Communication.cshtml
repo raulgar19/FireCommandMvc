@@ -1,0 +1,122 @@
+﻿@model CommunicationViewModel
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Centro de Comunicaciones";
+
+    var messagesJson = JsonSerializer.Serialize(Model.Messages);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/communication.css" />
+}
+
+<div class="comms-container p-4 h-100 d-flex flex-column">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1 text-light">Centro de <span class="text-cyan">Comunicaciones</span></h1>
+            <p class="text-light opacity-75 mb-0">Chat y coordinación en tiempo real</p>
+        </div>
+    </div>
+
+    <div class="row g-4 flex-grow-1">
+
+        <div class="col-lg-3 d-flex flex-column gap-3">
+            <div class="sidebar-panel p-3 h-100">
+
+                <p class="text-light small fw-bold mb-2 px-2">CANALES</p>
+
+                <div class="channel-list d-flex flex-column gap-1">
+                    @if (Model.Channels != null && Model.Channels.Any())
+                    {
+                        bool isFirst = true;
+
+                        foreach (var channel in Model.Channels)
+                        {
+                            string iconClass = "bi-chat-square-text";
+                            string name = channel.Name.ToLower();
+
+                            if (name.Contains("general")) iconClass = "bi-hash";
+                            else if (name.Contains("comando")) iconClass = "bi-exclamation-triangle";
+                            else if (name.Contains("operaciones")) iconClass = "bi-broadcast";
+                            else if (name.Contains("medico") || name.Contains("médico")) iconClass = "bi-people";
+
+                            string activeClass = isFirst ? "active" : "";
+
+                            <a href="#" class="channel-item @activeClass"
+                               data-id="@channel.Id"
+                               data-name="@channel.Name"
+                               data-icon="@iconClass">
+                                <i class="bi @iconClass"></i> @channel.Name
+                            </a>
+
+                            isFirst = false;
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-muted small px-2">No hay canales disponibles.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="chat-main-panel h-100 d-flex flex-column">
+
+                <div class="chat-header p-3 d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="icon-box-md rounded">
+                            <i class="bi bi-hash text-light" id="headerIcon"></i>
+                        </div>
+                        <div>
+                            <h5 class="mb-0 text-white fw-bold" id="headerTitle">Seleccione un canal</h5>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-body flex-grow-1 d-flex flex-column p-3 overflow-auto" id="chatMessages">
+                </div>
+
+                <form id="chatForm" class="chat-footer p-3 mt-auto" autocomplete="off">
+
+                    <input type="hidden" name="ChannelId" id="inputChannelId" value="" />
+
+                    <div class="input-group">
+                        <input type="text" name="Content" id="messageInput" class="form-control form-control-dark py-3 text-light" placeholder="Escribe un mensaje..." required>
+
+                        <button class="btn btn-send" type="submit" id="btnSend">
+                            <i class="bi bi-send-fill"></i>
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+
+        <div class="col-lg-3 d-flex flex-column gap-3">
+
+            <div class="info-card p-3">
+                <h6 class="text-white mb-3 fw-bold">Estado de Conexión</h6>
+
+                <div class="d-flex justify-content-between mb-2 align-items-center">
+                    <span class="text-light opacity-75 small">Servidor</span>
+                    <span class="badge-connection">En Línea</span>
+                </div>
+
+                <div class="d-flex justify-content-between mb-2 align-items-center">
+                    <span class="text-light opacity-75 small">Señal</span>
+                    <span class="fw-bold text-white" id="signalStrength" style="transition: color 0.3s ease;">Conectando...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var serverMessages = @Html.Raw(messagesJson);
+    </script>
+    <script src="~/js/communication.js"></script>
+}

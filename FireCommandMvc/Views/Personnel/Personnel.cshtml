@@ -1,0 +1,366 @@
+﻿@model PersonnelViewModel
+
+@{
+    ViewData["Title"] = "Gestión de Personal";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/personnel.css" />
+    <style>
+        .personnel-card {
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+            .personnel-card:hover {
+                transform: translateY(-5px);
+            }
+
+        .card-hover:hover {
+            border: 1px solid #ff8800 !important;
+        }
+
+        .text-orange {
+            color: #ff8800 !important;
+        }
+
+        .btn-primary-orange {
+            background-color: #ff8800;
+            color: #fff;
+            border: none;
+        }
+
+            .btn-primary-orange:hover {
+                background-color: #e67a00;
+                color: #fff;
+            }
+
+        .form-control-dark {
+            background-color: #1a1d21;
+            border: 1px solid #343a40;
+            color: #fff;
+        }
+
+            .form-control-dark:focus {
+                background-color: #1f2327;
+                border-color: #ff8800;
+                color: #fff;
+                box-shadow: none;
+            }
+    </style>
+}
+
+<div class="p-4">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <div>
+            <h1 class="fw-bold mb-1 text-light">Gestión de <span class="text-orange">Personal</span></h1>
+            <p class="text-muted mb-0">Administra el equipo de bomberos y personal operativo</p>
+        </div>
+        <button class="btn btn-primary-orange px-4 py-2 fw-bold" data-bs-toggle="modal" data-bs-target="#modalNuevoPersonal">
+            <i class="bi bi-person-plus-fill me-2"></i>Nuevo Personal
+        </button>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <button class="btn btn-filter active" data-status="all">
+            <i class="bi bi-people me-2"></i>Todos <span class="badge bg-dark-transparent ms-2">@Model.Personnel.Count</span>
+        </button>
+
+        @foreach (var status in Model.PersonnelStatuses)
+        {
+            string icon = status.Id switch
+            {
+                1 => "bi-person-check",
+                2 => "bi-person-gear",
+                3 => "bi-clock-history",
+                4 => "bi-person-x",
+                _ => "bi-person"
+            };
+            var count = Model.Personnel.Count(p => p.StatusId == status.Id);
+
+            <button class="btn btn-filter" data-status="@status.Id">
+                <i class="bi @icon me-2"></i>@status.Name <span class="badge bg-dark-transparent ms-2">@count</span>
+            </button>
+        }
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-9">
+            <div class="input-group">
+                <span class="input-group-text search-icon"><i class="bi bi-search"></i></span>
+                <input type="text" id="searchInput" class="form-control search-input" placeholder="Buscar por nombre o número de placa...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="input-group">
+                <span class="input-group-text filter-icon"><i class="bi bi-funnel"></i></span>
+                <select class="form-select filter-select" id="rankSelect">
+                    <option value="all" selected>Todos los rangos</option>
+                    @foreach (var rank in Model.Ranks)
+                    {
+                        <option value="@rank.Id">@rank.Name</option>
+                    }
+                </select>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Personnel.Count == 0)
+    {
+        <div class="empty-state-container d-flex flex-column align-items-center justify-content-center text-center">
+            <div class="icon-circle mb-3"><i class="bi bi-people display-4"></i></div>
+            <h4 class="text-muted fw-normal mb-2">No se encontró personal</h4>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4" id="cardsContainer">
+            @foreach (var person in Model.Personnel)
+            {
+                var statusObj = Model.PersonnelStatuses.FirstOrDefault(s => s.Id == person.StatusId);
+                var rankObj = Model.Ranks.FirstOrDefault(r => r.Id == person.RankId);
+                var stationObj = Model.Stations.FirstOrDefault(s => s.Id == person.AssignedStationId);
+                string initial = !string.IsNullOrEmpty(person.FullName) ? person.FullName.Substring(0, 1).ToUpper() : "?";
+
+                (string Color, string TextColor) style = person.StatusId switch
+                {
+                    1 => ("rgba(16, 185, 129, 0.2)", "#10b981"),
+                    2 => ("rgba(0, 210, 255, 0.2)", "#00d2ff"),
+                    3 => ("rgba(255, 193, 7, 0.2)", "#ffc107"),
+                    _ => ("rgba(239, 68, 68, 0.2)", "#ef4444")
+                };
+
+                <div class="col-12 col-md-6 col-lg-4 personnel-card"
+                     onclick="window.abrirModalEditar({
+                                id: '@person.Id',
+                                fullName: '@person.FullName',
+                                badge: '@person.BadgeNumber',
+                                rankId: '@person.RankId',
+                                specId: '@person.SpecializationId',
+                                stationId: '@person.AssignedStationId',
+                                statusId: '@person.StatusId',
+                                phone: '@person.Phone',
+                                email: '@person.Email',
+                                joinDate: '@person.JoinDate?.ToString("yyyy-MM-dd")'
+                             })"
+                     data-name="@person.FullName.ToLower()"
+                     data-badge="@person.BadgeNumber.ToLower()"
+                     data-status="@person.StatusId"
+                     data-rank="@person.RankId">
+
+                    <div class="card h-100 bg-dark-subtle border-0 shadow-sm card-hover">
+                        <div class="card-body p-4">
+                            <div class="d-flex">
+                                <div class="avatar-box rounded-4 d-flex align-items-center justify-content-center me-3 flex-shrink-0"
+                                     style="background-color: #2a2e33; width: 60px; height: 60px; position: relative">
+                                    <span class="avatar-text fw-bold text-white fs-4">@initial</span>
+                                    <div class="status-dot" style="background-color: @style.TextColor; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #1a1d21; position: absolute; bottom: 0; right: 0;"></div>
+                                </div>
+
+                                <div class="flex-grow-1 min-width-0">
+                                    <div class="d-flex justify-content-between align-items-start mb-1">
+                                        <h5 class="fw-bold text-light mb-0 text-truncate">@person.FullName</h5>
+                                        <span class="badge rounded-3 small" style="background-color: @style.Color; color: @style.TextColor; border: 1px solid @style.TextColor;">
+                                            @statusObj?.Name
+                                        </span>
+                                    </div>
+                                    <div class="mb-1">
+                                        <span class="text-muted small fw-semibold">@rankObj?.Name</span>
+                                    </div>
+                                    <div class="mb-2 d-flex align-items-center text-muted small">
+                                        <i class="bi bi-building me-2 text-orange opacity-75"></i>
+                                        <span class="text-truncate">@stationObj?.Name</span>
+                                    </div>
+                                    <div class="d-flex align-items-center text-muted small">
+                                        <i class="bi bi-person-badge me-2 opacity-50"></i>
+                                        <span>@person.BadgeNumber</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div id="noResultsMessage" class="d-none flex-column align-items-center justify-content-center text-center py-5 mt-4">
+            <i class="bi bi-search display-4 text-muted mb-3"></i>
+            <h4 class="text-muted">No se encontraron resultados</h4>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="modalNuevoPersonal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content custom-modal-personal bg-dark">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <div class="d-flex align-items-center">
+                    <div class="icon-box-sm text-orange rounded me-3"><i class="bi bi-person-plus-fill fs-4"></i></div>
+                    <h4 class="modal-title fw-bold text-light">Nuevo Personal</h4>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="@Url.Action("Personnel", "Personnel")">
+                <input type="hidden" name="Id" value="0">
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Nombre Completo *</label>
+                            <input type="text" name="FullName" class="form-control form-control-dark" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Número de Placa *</label>
+                            <input type="text" name="BadgeNumber" class="form-control form-control-dark" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Rango *</label>
+                            <select class="form-select form-control-dark" name="RankId">
+                                @foreach (var rank in Model.Ranks)
+                                {
+                                    <option value="@rank.Id">@rank.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Especialización</label>
+                            <select class="form-select form-control-dark" name="SpecializationId">
+                                @foreach (var spec in Model.Specializations)
+                                {
+                                    <option value="@spec.Id">@spec.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Estación Asignada</label>
+                            <select class="form-select form-control-dark" name="AssignedStationId">
+                                <option value="">Sin asignar</option>
+                                @foreach (var station in Model.Stations)
+                                {
+                                    <option value="@station.Id">@station.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Estado</label>
+                            <select class="form-select form-control-dark" name="StatusId">
+                                @foreach (var status in Model.PersonnelStatuses)
+                                {
+                                    <option value="@status.Id">@status.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Teléfono</label>
+                            <input type="tel" name="Phone" class="form-control form-control-dark">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Email</label>
+                            <input type="email" name="Email" class="form-control form-control-dark">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-light fw-bold">Fecha de Ingreso</label>
+                            <input type="date" name="JoinDate" class="form-control form-control-dark">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                    <button type="button" class="btn btn-outline-light px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary-orange px-4">Crear Personal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditarPersonal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content custom-modal-personal bg-dark">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <div class="d-flex align-items-center">
+                    <div class="icon-box-sm text-orange rounded me-3"><i class="bi bi-pencil-square fs-4"></i></div>
+                    <h4 class="modal-title fw-bold text-light">Editar Personal</h4>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formEditarPersonal" method="post" action="@Url.Action("UpdatePersonnel", "Personnel")">
+                <input type="hidden" name="Id" id="edit_Id">
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Nombre Completo *</label>
+                            <input type="text" name="FullName" id="edit_FullName" class="form-control form-control-dark" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Número de Placa *</label>
+                            <input type="text" name="BadgeNumber" id="edit_BadgeNumber" class="form-control form-control-dark" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Rango *</label>
+                            <select class="form-select form-control-dark" name="RankId" id="edit_RankId">
+                                @foreach (var rank in Model.Ranks)
+                                {
+                                    <option value="@rank.Id">@rank.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Especialización</label>
+                            <select class="form-select form-control-dark" name="SpecializationId" id="edit_SpecId">
+                                @foreach (var spec in Model.Specializations)
+                                {
+                                    <option value="@spec.Id">@spec.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Estación Asignada</label>
+                            <select class="form-select form-control-dark" name="AssignedStationId" id="edit_StationId">
+                                <option value="">Sin asignar</option>
+                                @foreach (var station in Model.Stations)
+                                {
+                                    <option value="@station.Id">@station.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Estado</label>
+                            <select class="form-select form-control-dark" name="StatusId" id="edit_StatusId">
+                                @foreach (var status in Model.PersonnelStatuses)
+                                {
+                                    <option value="@status.Id">@status.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Teléfono</label>
+                            <input type="tel" name="Phone" id="edit_Phone" class="form-control form-control-dark">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Email</label>
+                            <input type="email" name="Email" id="edit_Email" class="form-control form-control-dark">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-light fw-bold">Fecha de Ingreso</label>
+                            <input type="date" name="JoinDate" id="edit_JoinDate" class="form-control form-control-dark">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-danger px-4 py-2 rounded-3" onclick="confirmarEliminar()">
+                        <i class="bi bi-trash me-2"></i>Eliminar
+                    </button>
+                    <div>
+                        <button type="button" class="btn btn-outline-light px-4 py-2 rounded-3" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" form="formEditarPersonal" class="btn btn-primary-cyan px-4 py-2 rounded-3">
+                            <i class="bi bi-pencil me-2"></i>Actualizar Personal
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/personnel.js"></script>
+}

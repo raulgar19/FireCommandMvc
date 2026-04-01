@@ -1,0 +1,365 @@
+﻿@model DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+
+    var activeIncidents = Model.Incidents?.Count(i => i.StatusId == 1) ?? 0;
+    var criticalIncidents = Model.Incidents?.Count(i => i.PriorityId == 1) ?? 0;
+    var totalPersonnel = Model.Personnel?.Count ?? 0;
+    var availablePersonnel = Model.Personnel?.Count(p => p.StatusId == 1) ?? 0;
+    var operationalVehicles = Model.Equipments?.Count(e => e.StatusId == 1 && e.TypeId == 1) ?? 0;
+    var riskZonesCount = Model.RiskZones?.Count ?? 0;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" />
+}
+
+<div class="dashboard-container text-light p-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Centro de <span class="text-orange">Comando</span></h1>
+            <p class="text-muted mb-0">Monitoreo en tiempo real de operaciones</p>
+        </div>
+        <div class="time-badge">
+            <i class="bi bi-clock me-2"></i>
+            <span id="reloj">--:--:--</span>
+        </div>
+    </div>
+
+
+    <div class="row g-3 mb-4 justify-content-center">
+
+        <div class="col-12 col-md-6 col-lg-3">
+            <button class="btn btn-action-primary w-100 d-flex flex-column align-items-center justify-content-center p-3"
+                    data-bs-toggle="modal" data-bs-target="#modalNuevoIncidente">
+                <i class="bi bi-plus-lg fs-4 mb-2"></i>
+                <span class="fw-bold">Nuevo Incidente</span>
+            </button>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-3">
+            <a asp-controller="Communication" asp-action="Communication" class="btn btn-action-secondary w-100 d-flex flex-column align-items-center justify-content-center p-3">
+                <i class="bi bi-router fs-4 mb-2 text-success-light"></i>
+                <span>Comunicación</span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-3">
+            <a asp-controller="RiskZone" asp-action="RiskZone" class="btn btn-action-secondary w-100 d-flex flex-column align-items-center justify-content-center p-3 text-decoration-none">
+                <i class="bi bi-geo-alt fs-4 mb-2 text-info-light"></i>
+                <span>Ver Mapa</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="metric-card d-flex justify-content-between p-3 incidentes-activos">
+                <div>
+                    <span class="text-muted d-block mb-1">Incidentes Activos</span>
+                    <h2 class="metric-value mb-0">@activeIncidents</h2>
+                    <small class="text-muted">@criticalIncidents críticos</small>
+                </div>
+                <div class="icon-box bg-orange-subtle text-orange">
+                    <i class="bi bi-fire fs-4"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="metric-card d-flex justify-content-between p-3 personal-disponible">
+                <div>
+                    <span class="text-muted d-block mb-1">Personal Disponible</span>
+                    <h2 class="metric-value mb-0">@availablePersonnel</h2>
+                    <small class="text-muted">de @totalPersonnel total</small>
+                </div>
+                <div class="icon-box bg-primary-subtle text-primary">
+                    <i class="bi bi-people fs-4"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="metric-card d-flex justify-content-between p-3 vehiculos-operativos">
+                <div>
+                    <span class="text-muted d-block mb-1">Vehículos Operativos</span>
+                    <h2 class="metric-value mb-0">@operationalVehicles</h2>
+                    <small class="text-muted">listos para despacho</small>
+                </div>
+                <div class="icon-box bg-success-subtle text-success">
+                    <i class="bi bi-truck fs-4"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="metric-card d-flex justify-content-between p-3 zonas-riesgo">
+                <div>
+                    <span class="text-muted d-block mb-1">Zonas de Riesgo</span>
+                    <h2 class="metric-value mb-0">@riskZonesCount</h2>
+                    <small class="text-muted">requieren atención</small>
+                </div>
+                <div class="icon-box bg-danger-subtle text-danger">
+                    <i class="bi bi-exclamation-triangle fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <div class="content-panel h-100">
+                <div class="panel-header d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0"><i class="bi bi-activity text-orange me-2"></i>Incidentes Activos</h5>
+                    <a asp-controller="Incident" asp-action="Incident" class="text-decoration-none text-info small">Ver todos <i class="bi bi-arrow-right"></i></a>
+                </div>
+
+                @if (activeIncidents > 0)
+                {
+                    <div class="incident-list pr-2" style="max-height: 400px; overflow-y: auto;">
+                        @foreach (var inc in Model.Incidents.Take(5))
+                        {
+                            var priorityObj = Model.Priorities.FirstOrDefault(p => p.Id == inc.PriorityId);
+                            var typeObj = Model.IncidentTypes.FirstOrDefault(t => t.Id == inc.TypeId);
+                            string typeName = typeObj?.Name.ToLower() ?? "";
+
+                            string priorityColor = inc.PriorityId switch
+                            {
+                                1 => "danger",
+                                2 => "orange",
+                                3 => "warning",
+                                4 => "success",
+                                _ => "secondary"
+                            };
+
+                            (string icon, string colorClass, string bgClass) typeInfo = typeName switch
+                            {
+
+                                var n when n.Contains("tráfico") || n.Contains("vehículo") || n.Contains("choque")
+                                => ("bi-car-front-fill", "icon-glow-warning", "bg-glow-warning"),
+
+                                var n when n.Contains("incendio") || n.Contains("fuego") => ("bi-fire", "text-danger", "bg-danger-subtle"),
+                                var n when n.Contains("rescate") => ("bi-life-preserver", "text-info", "bg-info-subtle"),
+                                var n when n.Contains("animal") => ("bi-tencent-qq", "text-success", "bg-success-subtle"),
+                                var n when n.Contains("peligros") || n.Contains("gas") => ("bi-radioactive", "text-orange", "bg-orange-subtle"),
+                                var n when n.Contains("médico") => ("bi-heart-pulse-fill", "text-danger", "bg-danger-subtle"),
+                                var n when n.Contains("estructural") => ("bi-building-exclamation", "text-secondary", "bg-secondary-subtle"),
+                                _ => ("bi-shield-exclamation", "text-primary", "bg-primary-subtle")
+                            };
+
+                            <div class="custom-incident-card p-3 mb-3 border-start-@priorityColor">
+
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <div class="d-flex align-items-center">
+
+                                        <div class="icon-square me-3 @typeInfo.bgClass @typeInfo.colorClass">
+                                            <i class="bi @typeInfo.icon"></i>
+                                        </div>
+
+                                        <div>
+                                            <h6 class="fw-bold text-white mb-1">@inc.Title</h6>
+                                            <small class="text-muted d-block">@typeObj?.Name</small>
+                                        </div>
+                                    </div>
+
+                                    <span class="badge border border-@priorityColor text-@priorityColor bg-transparent rounded-pill px-3">
+                                        @priorityObj?.Name
+                                    </span>
+                                </div>
+
+                                <div class="mb-3 ps-1">
+                                    <div class="d-flex align-items-center text-muted small">
+                                        <i class="bi bi-geo-alt me-2 opacity-50 fs-6"></i>
+                                        <span class="text-truncate">@inc.Location</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span class="badge bg-info-subtle text-info fw-bold px-3 py-2 rounded-2">
+                                        En Progreso
+                                    </span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state d-flex flex-column align-items-center justify-content-center text-center p-5 h-75">
+                        <i class="bi bi-shield-check display-4 text-success mb-3 opacity-50"></i>
+                        <h5 class="text-muted">Sin incidentes activos</h5>
+                        <p class="text-muted small">Todo bajo control</p>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="col-12 col-lg-4">
+            <div class="content-panel h-100">
+                <div class="panel-header mb-3">
+                    <h5 class="mb-0"><i class="bi bi-broadcast text-info me-2"></i>Actividad Reciente</h5>
+                </div>
+
+                @if (Model.Incidents != null && Model.Incidents.Any())
+                {
+                    <div class="activity-list pe-2" style="max-height: 400px; overflow-y: auto;">
+                        @foreach (var inc in Model.Incidents.OrderByDescending(i => i.Id).Take(5))
+                        {
+                            var priorityObj = Model.Priorities.FirstOrDefault(p => p.Id == inc.PriorityId);
+                            var typeObj = Model.IncidentTypes.FirstOrDefault(t => t.Id == inc.TypeId);
+                            string typeName = typeObj?.Name.ToLower() ?? "";
+
+                            string priorityColor = inc.PriorityId switch
+                            {
+                                1 => "danger",
+                                2 => "orange",
+                                3 => "warning",
+                                4 => "success",
+                                _ => "secondary"
+                            };
+
+                            (string icon, string colorClass, string bgClass) typeInfo = typeName switch
+                            {
+                                var n when n.Contains("tráfico") || n.Contains("vehículo") || n.Contains("choque")
+                                => ("bi-car-front-fill", "icon-glow-warning", "bg-glow-warning"),
+
+                                var n when n.Contains("incendio") || n.Contains("fuego") => ("bi-fire", "text-danger", "bg-danger-subtle"),
+                                var n when n.Contains("rescate") => ("bi-life-preserver", "text-info", "bg-info-subtle"),
+                                var n when n.Contains("animal") => ("bi-tencent-qq", "text-success", "bg-success-subtle"),
+                                var n when n.Contains("peligros") || n.Contains("gas") => ("bi-radioactive", "text-orange", "bg-orange-subtle"),
+                                var n when n.Contains("médico") => ("bi-heart-pulse-fill", "text-danger", "bg-danger-subtle"),
+                                var n when n.Contains("estructural") => ("bi-building-exclamation", "text-secondary", "bg-secondary-subtle"),
+                                _ => ("bi-shield-exclamation", "text-primary", "bg-primary-subtle")
+                            };
+
+                            bool isResolved = inc.StatusId == 2;
+                            string statusBadgeClass = isResolved ? "bg-secondary text-light opacity-75" : "bg-info-subtle text-info";
+                            string statusText = isResolved ? "Resuelto" : "En Progreso";
+
+                            <div class="custom-incident-card p-3 mb-3 border-start-@priorityColor">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="icon-square me-3 @typeInfo.bgClass @typeInfo.colorClass">
+                                            <i class="bi @typeInfo.icon"></i>
+                                        </div>
+
+                                        <div>
+                                            <h6 class="fw-bold text-white mb-1">@inc.Title</h6>
+                                            <small class="text-muted d-block">@typeObj?.Name</small>
+                                        </div>
+                                    </div>
+
+                                    <span class="badge border border-@priorityColor text-@priorityColor bg-transparent rounded-pill px-2 small">
+                                        @priorityObj?.Name
+                                    </span>
+                                </div>
+
+                                <div class="mb-2 ps-1">
+                                    <div class="d-flex align-items-center text-muted small">
+                                        <i class="bi bi-geo-alt me-2 opacity-50"></i>
+                                        <span class="text-truncate" style="max-width: 100px;">@inc.Location</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span class="badge @statusBadgeClass fw-bold px-3 py-1 rounded-2 small">
+                                        @statusText
+                                    </span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state d-flex flex-column align-items-center justify-content-center text-center p-5 h-75">
+                        <i class="bi bi-wifi display-4 text-muted mb-3 opacity-25"></i>
+                        <p class="text-muted">Sin actividad reciente</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalNuevoIncidente" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content custom-modal-dark">
+
+            <div class="modal-header border-0 pb-0">
+                <div class="d-flex align-items-center">
+                    <div class="icon-box-sm bg-orange-subtle text-orange rounded me-3">
+                        <i class="bi bi-fire"></i>
+                    </div>
+                    <h5 class="modal-title fw-bold text-light">Nuevo Incidente</h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body pt-4">
+                <form id="formCrearIncidente" method="post">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Título del Incidente *</label>
+                            <input type="text" name="Title" class="form-control form-control-dark" placeholder="Ej: Incendio en edificio residencial" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Tipo *</label>
+                            <select name="TypeId" class="form-select form-select-dark">
+                                @foreach (var type in Model.IncidentTypes)
+                                {
+                                    <option value="@type.Id">@type.Name</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Prioridad *</label>
+                            <select name="PriorityId" class="form-select form-select-dark">
+                                @foreach (var priority in Model.Priorities)
+                                {
+                                    <option value="@priority.Id">@priority.Name</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Ubicación *</label>
+                            <div class="input-group">
+                                <span class="input-group-text form-control-dark border-end-0 text-muted"><i class="bi bi-geo-alt"></i></span>
+                                <input type="text" name="Location" class="form-control form-control-dark border-start-0 ps-0" placeholder="Dirección del incidente" required>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label text-light fw-bold">Descripción</label>
+                            <textarea name="Description" class="form-control form-control-dark" rows="3" placeholder="Detalles adicionales del incidente..."></textarea>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Reportado por</label>
+                            <input type="text" name="ReportedBy" class="form-control form-control-dark" placeholder="Nombre del informante">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-light fw-bold">Teléfono de contacto</label>
+                            <input type="tel" name="ContactPhone" class="form-control form-control-dark" placeholder="+34 600 000 000">
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer border-0 pt-2">
+                <button type="button" class="btn btn-outline-light px-4" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" form="formCrearIncidente" class="btn btn-warning fw-bold px-4" style="background-color: #ff9f43; border: none; color: #fff;">
+                    <i class="bi bi-save me-2"></i>Crear Incidente
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/dashboard.js"></script>
+}
